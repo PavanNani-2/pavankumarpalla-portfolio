@@ -1,138 +1,96 @@
+document.documentElement.classList.add('js-enabled');
+
 document.addEventListener('DOMContentLoaded', () => {
-    // ============= MOBILE MENU =============
-    const hamburger = document.getElementById('hamburger');
+    const navbar = document.getElementById('navbar');
+    const navToggle = document.getElementById('nav-toggle');
     const mobileMenu = document.getElementById('mobile-menu');
     const mobileLinks = document.querySelectorAll('.mobile-link');
-
-    hamburger.addEventListener('click', () => {
-        hamburger.classList.toggle('active');
-        mobileMenu.classList.toggle('active');
-        document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
-    });
-
-    mobileLinks.forEach(link => {
-        link.addEventListener('click', () => {
-            hamburger.classList.remove('active');
-            mobileMenu.classList.remove('active');
-            document.body.style.overflow = '';
-        });
-    });
-
-    // ============= NAVBAR SCROLL EFFECT =============
-    const navbar = document.getElementById('navbar');
-    let lastScroll = 0;
-
-    window.addEventListener('scroll', () => {
-        const currentScroll = window.scrollY;
-        if (currentScroll > 50) {
-            navbar.classList.add('scrolled');
-        } else {
-            navbar.classList.remove('scrolled');
-        }
-        lastScroll = currentScroll;
-    });
-
-    // ============= SMOOTH SCROLL FOR NAV LINKS =============
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-        anchor.addEventListener('click', function (e) {
-            const target = document.querySelector(this.getAttribute('href'));
-            if (target) {
-                e.preventDefault();
-                const offset = 80;
-                const position = target.getBoundingClientRect().top + window.scrollY - offset;
-                window.scrollTo({ top: position, behavior: 'smooth' });
-            }
-        });
-    });
-
-    // ============= SCROLL REVEAL ANIMATIONS =============
-    const observerOptions = {
-        threshold: 0.1,
-        rootMargin: '0px 0px -50px 0px'
-    };
-
-    const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('visible');
-                observer.unobserve(entry.target);
-            }
-        });
-    }, observerOptions);
-
-    // Observe all sections
-    document.querySelectorAll('section').forEach(section => {
-        section.classList.add('fade-in-section');
-        observer.observe(section);
-    });
-
-    // ============= STAGGER CARDS ON SCROLL =============
-    const cardObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                const cards = entry.target.querySelectorAll(
-                    '.service-card, .project-card, .skill-card, .contact-card'
-                );
-                cards.forEach((card, i) => {
-                    card.style.opacity = '0';
-                    card.style.transform = 'translateY(20px)';
-                    setTimeout(() => {
-                        card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
-                        card.style.opacity = '1';
-                        card.style.transform = 'translateY(0)';
-                    }, i * 100);
-                });
-                cardObserver.unobserve(entry.target);
-            }
-        });
-    }, { threshold: 0.1 });
-
-    document.querySelectorAll('.services-grid, .projects-grid, .skills-grid, .contact-grid')
-        .forEach(grid => cardObserver.observe(grid));
-
-    // ============= ACTIVE NAV LINK HIGHLIGHT =============
-    const sections = document.querySelectorAll('section[id]');
     const navLinks = document.querySelectorAll('.nav-links a');
 
-    window.addEventListener('scroll', () => {
-        let current = '';
-        sections.forEach(section => {
-            const sectionTop = section.offsetTop - 150;
-            if (window.scrollY >= sectionTop) {
-                current = section.getAttribute('id');
-            }
+    // Mobile Menu Toggle
+    const setMobileMenuOpen = (isOpen) => {
+        if (!navToggle || !mobileMenu) return;
+        navToggle.setAttribute('aria-expanded', String(isOpen));
+        mobileMenu.hidden = !isOpen;
+    };
+
+    if (navToggle && mobileMenu) {
+        navToggle.addEventListener('click', () => {
+            const expanded = navToggle.getAttribute('aria-expanded') === 'true';
+            setMobileMenuOpen(!expanded);
         });
 
-        navLinks.forEach(link => {
-            link.style.color = '';
-            if (link.getAttribute('href') === `#${current}`) {
-                link.style.color = '#a855f7';
+        mobileLinks.forEach((link) => {
+            link.addEventListener('click', () => setMobileMenuOpen(false));
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                setMobileMenuOpen(false);
             }
         });
-    });
+    }
 
-    // ============= TYPING / COUNTER ANIMATIONS =============
-    const statNumbers = document.querySelectorAll('.stat-number');
-    let statAnimated = false;
+    // Sticky Navbar Elevation & Active Section Highlight
+    const projectCards = document.querySelectorAll('.projects-grid .project-card');
+    const appliedRowCard = projectCards.length >= 3 ? projectCards[2] : null;
 
-    const statsObserver = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting && !statAnimated) {
-                statAnimated = true;
-                // Pulse effect on stats
-                statNumbers.forEach((stat, i) => {
-                    setTimeout(() => {
-                        stat.style.transition = 'transform 0.3s ease';
-                        stat.style.transform = 'scale(1.1)';
-                        setTimeout(() => {
-                            stat.style.transform = 'scale(1)';
-                        }, 200);
-                    }, i * 150);
+    const observedTargets = [
+        { id: 'projects', el: document.getElementById('projects') },
+        { id: 'research', el: document.getElementById('research') },
+        { id: 'projects', el: appliedRowCard },
+        { id: 'skills', el: document.getElementById('skills') },
+        { id: 'education', el: document.getElementById('education') },
+        { id: 'contact', el: document.getElementById('contact') },
+    ].filter((item) => item.el);
+
+    const updateOnScroll = () => {
+        if (navbar) {
+            navbar.classList.toggle('scrolled', window.scrollY > 24);
+        }
+
+        const scrollOffset = window.scrollY + 150;
+        let activeId = '';
+
+        for (const target of observedTargets) {
+            const top = target.el.getBoundingClientRect().top + window.scrollY;
+            if (scrollOffset >= top) {
+                activeId = target.id;
+            }
+        }
+
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
+            activeId = 'contact';
+        }
+
+        navLinks.forEach((link) => {
+            const isActive = link.getAttribute('href') === `#${activeId}`;
+            link.classList.toggle('active', isActive);
+        });
+    };
+
+    window.addEventListener('scroll', updateOnScroll, { passive: true });
+    updateOnScroll();
+
+    // Subtle Scroll Reveal
+    const revealEls = document.querySelectorAll('.reveal');
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+        revealEls.forEach((el) => el.classList.add('is-visible'));
+    } else {
+        const revealObserver = new IntersectionObserver(
+            (entries, observer) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        observer.unobserve(entry.target);
+                    }
                 });
-            }
-        });
-    }, { threshold: 0.5 });
+            },
+            { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+        );
 
-    const heroStats = document.querySelector('.hero-stats');
-    if (heroStats) statsObserver.observe(heroStats);
+        revealEls.forEach((el) => revealObserver.observe(el));
+    }
 });
